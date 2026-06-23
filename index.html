@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>建设征地移民实物调查管理系统</title>
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif; background: #f5f7fa; min-height: 100vh; color: #1a1a1a; }
+    .header { background: #ffffff; padding: 12px 24px; box-shadow: 0 1px 2px rgba(0,0,0,0.05); display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 100; }
+    .header-left { display: flex; align-items: center; gap: 20px; }
+    .project-dropdown { position: relative; }
+    .dropdown-btn { display: flex; align-items: center; gap: 8px; padding: 10px 16px; background: #f7f8fa; border: 1px solid #e8eaed; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: 500; color: #333; transition: all 0.2s; }
+    .dropdown-btn:hover { background: #f0f2f5; border-color: #d0d3d8; }
+    .dropdown-arrow { width: 14px; height: 14px; transition: transform 0.2s; color: #8b949e; }
+    .dropdown-arrow.rotated { transform: rotate(180deg); }
+    .dropdown-menu { position: absolute; top: calc(100% + 6px); left: 0; min-width: 220px; background: white; border-radius: 12px; box-shadow: 0 4px 16px rgba(0,0,0,0.1); display: none; z-index: 1000; border: 1px solid #e8eaed; overflow: hidden; }
+    .dropdown-menu.show { display: block; animation: slideDown 0.15s ease-out; }
+    @keyframes slideDown { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
+    .dropdown-item { padding: 10px 14px; cursor: pointer; transition: background 0.15s; display: flex; justify-content: space-between; align-items: center; }
+    .dropdown-item:hover { background: #f7f8fa; }
+    .dropdown-item-name { font-size: 14px; font-weight: 500; color: #1a1a1a; }
+    .dropdown-item-desc { font-size: 12px; color: #8b949e; margin-top: 2px; }
+    .dropdown-item.active { background: #e8f0fe; }
+    .dropdown-item.active .dropdown-item-name { color: #1877f2; }
+    .header-title { font-size: 17px; font-weight: 600; color: #1a1a1a; }
+    .container { max-width: 1600px; margin: 16px auto; padding: 0 20px; }
+    .module-card { background: white; border-radius: 14px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); overflow: hidden; border: 1px solid #e8eaed; }
+    .module-header { padding: 14px 20px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; background: #fafbfc; }
+    .module-header:hover { background: #f5f6f7; }
+    .module-title { font-size: 15px; font-weight: 600; color: #1a1a1a; display: flex; align-items: center; gap: 8px; }
+    .module-icon { width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 14px; }
+    .module-content { padding: 16px 20px; }
+    .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 16px; }
+    .stats-card { background: #ffffff; border-radius: 10px; padding: 18px; text-align: center; border: 1px solid #e8eaed; box-shadow: 0 1px 2px rgba(0,0,0,0.03); }
+    .stats-number { font-size: 32px; font-weight: 700; color: #1a1a1a; }
+    .stats-label { font-size: 12px; color: #8b949e; margin-top: 5px; }
+    .stats-grid-gold { grid-template-columns: repeat(4, 1fr); }
+    .stats-card-gold { background: #fffbe6; border-color: #feeb8f; }
+    .stats-card-gold .stats-number { color: #d97706; }
+    .stats-card-gold .stats-label { color: #92400e; }
+    .section-title { background: linear-gradient(135deg, #1a365d 0%, #2c5282 100%); color: white; padding: 12px 16px; border-radius: 10px; font-size: 14px; font-weight: 600; margin-bottom: 14px; display: flex; align-items: center; gap: 8px; box-shadow: 0 2px 6px rgba(26, 54, 93, 0.15); }
+    .charts-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; margin-bottom: 16px; }
+    .charts-grid-4 { grid-template-columns: repeat(4, 1fr); }
+    .chart-card { background: #ffffff; border-radius: 10px; padding: 14px; border: 1px solid #e8eaed; box-shadow: 0 1px 2px rgba(0,0,0,0.03); }
+    .chart-title { font-size: 11px; font-weight: 600; color: #333; padding-bottom: 8px; border-bottom: 1px solid #f0f1f2; margin-bottom: 10px; }
+    .chart-container { height: 130px; }
+    .enterprise-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .enterprise-card { background: #ffffff; border-radius: 10px; padding: 20px; text-align: center; border: 1px solid #e8eaed; box-shadow: 0 1px 2px rgba(0,0,0,0.03); }
+    .enterprise-number { font-size: 36px; font-weight: 700; color: #1a1a1a; }
+    .enterprise-label { font-size: 12px; color: #8b949e; margin-top: 6px; }
+    .collapse-icon { transition: transform 0.2s; width: 16px; height: 16px; color: #8b949e; }
+    .collapse-icon.rotated { transform: rotate(180deg); }
+    .page-header { margin-bottom: 16px; padding: 16px 20px; background: white; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); border: 1px solid #e8eaed; }
+    .page-title { font-size: 20px; font-weight: 600; color: #1a1a1a; }
+    .page-subtitle { color: #8b949e; margin-top: 3px; font-size: 13px; }
+    .current-time { font-size: 14px; font-weight: 500; color: #6e7681; }
+    .check-icon { color: #3fb950; font-size: 13px; }
+    .section-icon { font-size: 14px; }
+    .stats-unit { font-size: 12px; font-weight: 400; margin-left: 3px; }
+    .section-divider { height: 1px; background: #f0f1f2; margin: 20px 0; }
+    .daily-section-title { font-size: 14px; font-weight: 600; color: #1a1a1a; margin-bottom: 12px; display: flex; align-items: center; gap: 6px; }
+    .daily-section-title::before { content: ''; width: 3px; height: 14px; background: linear-gradient(180deg, #1a365d, #2c5282); border-radius: 2px; }
+    .cumulative-section-title { font-size: 14px; font-weight: 600; color: #1a1a1a; margin-top: 16px; margin-bottom: 12px; display: flex; align-items: center; gap: 6px; }
+    .cumulative-section-title::before { content: ''; width: 3px; height: 14px; background: linear-gradient(180deg, #d97706, #f59e0b); border-radius: 2px; }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <div class="header">
+      <div class="header-left">
+        <div class="project-dropdown">
+          <button class="dropdown-btn" onclick="toggleDropdown()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: #64748b;">
+              <path d="M3 7v6h6M9 3v6h6M3 17v6h6m12-6h6v6h-6M21 3h-6v6h6M12 17h6v6h-6M21 17h-6v6h6M9 17h6v6h-6M3 17h6v6H3"/>
+            </svg>
+            <span id="selected-project-name">二道河水库工程</span>
+            <svg class="dropdown-arrow" id="dropdown-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M6 9l6 6 6-6"/>
+            </svg>
+          </button>
+          <div class="dropdown-menu" id="dropdown-menu">
+            <div class="dropdown-item active" onclick="changeProject(1)">
+              <div>
+                <div class="dropdown-item-name">二道河水库工程</div>
+                <div class="dropdown-item-desc">建设征地移民实物调查</div>
+              </div>
+              <span class="check-icon">✓</span>
+            </div>
+            <div class="dropdown-item" onclick="changeProject(2)">
+              <div>
+                <div class="dropdown-item-name">南水北调工程</div>
+                <div class="dropdown-item-desc">中线移民安置项目</div>
+              </div>
+            </div>
+            <div class="dropdown-item" onclick="changeProject(3)">
+              <div>
+                <div class="dropdown-item-name">三峡水利枢纽</div>
+                <div class="dropdown-item-desc">库区移民综合管理</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="header-title">建设征地移民实物调查管理系统</div>
+        </div>
+      </div>
+      <div class="current-time" id="current-time"></div>
+    </div>
+
+    <div class="container">
+      <div class="page-header">
+        <div>
+          <div class="page-title" id="project-name">二道河水库工程</div>
+          <div class="page-subtitle" id="project-desc">建设征地移民实物调查</div>
+        </div>
+      </div>
+
+      <div class="module-card">
+        <div class="module-header" onclick="toggleModule('progress')">
+          <div class="module-title">
+            <div class="module-icon" style="background: linear-gradient(135deg, #dbeafe, #bfdbfe); color: #1e40af;">📊</div>
+            工作进展
+          </div>
+          <svg class="collapse-icon" id="progress-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M19 9l-7 7-7-7"/>
+          </svg>
+        </div>
+        <div id="progress-content" class="module-content">
+          <div class="daily-section-title">今日新增数据</div>
+          <div class="stats-grid">
+            <div class="stats-card">
+              <div class="stats-number" style="color: #1a365d;">12<span class="stats-unit">户</span></div>
+              <div class="stats-label">新增户数</div>
+            </div>
+            <div class="stats-card">
+              <div class="stats-number" style="color: #1a365d;">45<span class="stats-unit">人</span></div>
+              <div class="stats-label">新增人数</div>
+            </div>
+            <div class="stats-card">
+              <div class="stats-number" style="color: #1a365d;">3,856<span class="stats-unit">m²</span></div>
+              <div class="stats-label">新增房屋面积</div>
+            </div>
+          </div>
+          <div class="cumulative-section-title">累计统计数据</div>
+          <div class="stats-grid stats-grid-gold">
+            <div class="stats-card stats-card-gold">
+              <div class="stats-number">2,847<span class="stats-unit">户</span></div>
+              <div class="stats-label">已调查户数</div>
+            </div>
+            <div class="stats-card stats-card-gold">
+              <div class="stats-number">10,356<span class="stats-unit">人</span></div>
+              <div class="stats-label">已调查人口</div>
+            </div>
+            <div class="stats-card stats-card-gold">
+              <div class="stats-number">986,543<span class="stats-unit">m²</span></div>
+              <div class="stats-label">已调查房屋面积</div>
+            </div>
+            <div class="stats-card stats-card-gold">
+              <div class="stats-number">156<span class="stats-unit">户</span></div>
+              <div class="stats-label">已调查个体工商户</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="module-card">
+        <div class="module-header" onclick="toggleModule('data')">
+          <div class="module-title">
+            <div class="module-icon" style="background: linear-gradient(135deg, #fef3c7, #fde68a); color: #d97706;">📈</div>
+            重要数据
+          </div>
+          <svg class="collapse-icon" id="data-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M19 9l-7 7-7-7"/>
+          </svg>
+        </div>
+        <div id="data-content" class="module-content">
+          <div class="section-title">
+            <span class="section-icon">🌾</span>
+            农村部分
+          </div>
+          <div class="charts-grid">
+            <div class="chart-card"><div class="chart-title">①搬迁人口分村统计</div><div class="chart-container" id="rural1"></div></div>
+            <div class="chart-card"><div class="chart-title">②搬迁人口分工程区</div><div class="chart-container" id="rural2"></div></div>
+            <div class="chart-card"><div class="chart-title">③人口按人员类型分布</div><div class="chart-container" id="rural3"></div></div>
+            <div class="chart-card"><div class="chart-title">④房屋调查分村统计</div><div class="chart-container" id="rural4"></div></div>
+            <div class="chart-card"><div class="chart-title">⑤房屋按结构分类</div><div class="chart-container" id="rural5"></div></div>
+          </div>
+
+          <div class="section-title">
+            <span class="section-icon">🏙️</span>
+            城集镇部分
+          </div>
+          <div class="charts-grid">
+            <div class="chart-card"><div class="chart-title">①搬迁人口分村统计</div><div class="chart-container" id="urban1"></div></div>
+            <div class="chart-card"><div class="chart-title">②搬迁人口分工程区</div><div class="chart-container" id="urban2"></div></div>
+            <div class="chart-card"><div class="chart-title">③人口按人员类型分布</div><div class="chart-container" id="urban3"></div></div>
+            <div class="chart-card"><div class="chart-title">④房屋调查分村统计</div><div class="chart-container" id="urban4"></div></div>
+            <div class="chart-card"><div class="chart-title">⑤房屋按结构分类</div><div class="chart-container" id="urban5"></div></div>
+          </div>
+
+          <div class="section-title">
+            <span class="section-icon">🏗️</span>
+            专项设施
+          </div>
+          <div class="charts-grid charts-grid-4">
+            <div class="chart-card"><div class="chart-title">①交通专项设施(km)</div><div class="chart-container" id="facility1"></div></div>
+            <div class="chart-card"><div class="chart-title">②通信专项设施(km)</div><div class="chart-container" id="facility2"></div></div>
+            <div class="chart-card"><div class="chart-title">③电力专项设施(km)</div><div class="chart-container" id="facility3"></div></div>
+            <div class="chart-card"><div class="chart-title">④管道设施(km)</div><div class="chart-container" id="facility4"></div></div>
+          </div>
+
+          <div class="section-title">
+            <span class="section-icon">🏢</span>
+            企事业单位实物
+          </div>
+          <div class="enterprise-grid">
+            <div class="enterprise-card">
+              <div class="enterprise-number">45<span class="stats-unit">户</span></div>
+              <div class="enterprise-label">企事业单位户数</div>
+            </div>
+            <div class="enterprise-card">
+              <div class="enterprise-number">326<span class="stats-unit">人</span></div>
+              <div class="enterprise-label">企事业单位人数</div>
+            </div>
+            <div class="enterprise-card">
+              <div class="enterprise-number">12,580<span class="stats-unit">m²</span></div>
+              <div class="enterprise-label">房屋面积</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const projects = [
+      { id: 1, name: '二道河水库工程', desc: '建设征地移民实物调查' },
+      { id: 2, name: '南水北调工程', desc: '中线移民安置项目' },
+      { id: 3, name: '三峡水利枢纽', desc: '库区移民综合管理' },
+    ];
+
+    let currentProjectId = 1;
+
+    function updateTime() {
+      const now = new Date();
+      const hours = now.getHours().toString().padStart(2, '0');
+      const minutes = now.getMinutes().toString().padStart(2, '0');
+      const seconds = now.getSeconds().toString().padStart(2, '0');
+      document.getElementById('current-time').textContent = `${hours}:${minutes}:${seconds}`;
+    }
+    setInterval(updateTime, 1000);
+    updateTime();
+
+    function toggleDropdown() {
+      const menu = document.getElementById('dropdown-menu');
+      const arrow = document.getElementById('dropdown-arrow');
+      menu.classList.toggle('show');
+      arrow.classList.toggle('rotated');
+    }
+
+    function changeProject(id) {
+      const project = projects.find(p => p.id === id);
+      currentProjectId = id;
+      document.getElementById('selected-project-name').textContent = project.name;
+      document.getElementById('project-name').textContent = project.name;
+      document.getElementById('project-desc').textContent = project.desc;
+      document.querySelectorAll('.dropdown-item').forEach(item => item.classList.remove('active'));
+      event.currentTarget.classList.add('active');
+      document.getElementById('dropdown-menu').classList.remove('show');
+      document.getElementById('dropdown-arrow').classList.remove('rotated');
+      initCharts();
+    }
+
+    document.addEventListener('click', function(event) {
+      const dropdown = document.querySelector('.project-dropdown');
+      if (!dropdown.contains(event.target)) {
+        document.getElementById('dropdown-menu').classList.remove('show');
+        document.getElementById('dropdown-arrow').classList.remove('rotated');
+      }
+    });
+
+    function toggleModule(moduleId) {
+      const content = document.getElementById(`${moduleId}-content`);
+      const icon = document.getElementById(`${moduleId}-icon`);
+      if (content.style.display === 'none') {
+        content.style.display = 'block';
+        icon.classList.add('rotated');
+      } else {
+        content.style.display = 'none';
+        icon.classList.remove('rotated');
+      }
+    }
+
+    function initCharts() {
+      const blue = '#1e3a5f';
+      const gold = '#d97706';
+      const gray = '#9ca3af';
+
+      ['rural1', 'rural2', 'rural3', 'rural4', 'rural5', 'urban1', 'urban2', 'urban3', 'urban4', 'urban5', 'facility1', 'facility2', 'facility3', 'facility4'].forEach(id => {
+        const chart = echarts.getInstanceByDom(document.getElementById(id));
+        if (chart) chart.dispose();
+      });
+
+      echarts.init(document.getElementById('rural1')).setOption({
+        tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, backgroundColor: 'rgba(255,255,255,0.95)', borderColor: '#e2e8f0', textStyle: { color: '#334155' } },
+        grid: { left: '10%', right: '8%', bottom: '15%', top: '8%' },
+        xAxis: { type: 'category', data: ['张村', '李村', '王村', '赵村', '孙村'], axisLabel: { fontSize: 10, color: '#64748b' }, axisTick: { show: false }, axisLine: { lineStyle: { color: '#e2e8f0' } } },
+        yAxis: { type: 'value', axisLabel: { fontSize: 9, color: '#64748b' }, splitLine: { lineStyle: { color: '#f1f5f9' } }, axisLine: { show: false } },
+        series: [{ type: 'bar', data: [285, 342, 218, 195, 218], itemStyle: { color: blue, borderRadius: [4, 4, 0, 0] }, barWidth: '55%' }]
+      });
+
+      echarts.init(document.getElementById('rural2')).setOption({
+        tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, backgroundColor: 'rgba(255,255,255,0.95)', borderColor: '#e2e8f0', textStyle: { color: '#334155' } },
+        legend: { data: ['户数', '人数'], top: '5%', itemWidth: 12, itemHeight: 12, textStyle: { fontSize: 10, color: '#64748b' }, itemGap: 16 },
+        grid: { left: '10%', right: '8%', bottom: '15%', top: '18%' },
+        xAxis: { type: 'category', data: ['枢纽区', '淹没区', '其他'], axisLabel: { fontSize: 10, color: '#64748b' }, axisTick: { show: false }, axisLine: { lineStyle: { color: '#e2e8f0' } } },
+        yAxis: { type: 'value', axisLabel: { fontSize: 9, color: '#64748b' }, splitLine: { lineStyle: { color: '#f1f5f9' } }, axisLine: { show: false } },
+        series: [
+          { name: '户数', type: 'bar', data: [456, 623, 179], itemStyle: { color: blue, borderRadius: [4, 4, 0, 0] }, barWidth: '35%' },
+          { name: '人数', type: 'bar', data: [1420, 1890, 586], itemStyle: { color: gold, borderRadius: [4, 4, 0, 0] }, barWidth: '35%' }
+        ]
+      });
+
+      echarts.init(document.getElementById('rural3')).setOption({
+        tooltip: { trigger: 'item', formatter: '{b}: {c}%', backgroundColor: 'rgba(255,255,255,0.95)', borderColor: '#e2e8f0', textStyle: { color: '#334155' } },
+        legend: { orient: 'vertical', right: '8%', top: 'center', itemGap: 8, textStyle: { fontSize: 10, color: '#64748b' }, itemWidth: 12, itemHeight: 12 },
+        series: [{ type: 'pie', radius: ['45%', '75%'], center: ['42%', '50%'], label: { show: false }, data: [
+          { value: 65, name: '转非人员', itemStyle: { color: blue } },
+          { value: 35, name: '超转人员', itemStyle: { color: gold } }
+        ]}]
+      });
+
+      echarts.init(document.getElementById('rural4')).setOption({
+        tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, backgroundColor: 'rgba(255,255,255,0.95)', borderColor: '#e2e8f0', textStyle: { color: '#334155' } },
+        grid: { left: '10%', right: '8%', bottom: '15%', top: '8%' },
+        xAxis: { type: 'category', data: ['张村', '李村', '王村', '赵村', '孙村'], axisLabel: { fontSize: 10, color: '#64748b' }, axisTick: { show: false }, axisLine: { lineStyle: { color: '#e2e8f0' } } },
+        yAxis: { type: 'value', axisLabel: { fontSize: 9, color: '#64748b' }, splitLine: { lineStyle: { color: '#f1f5f9' } }, axisLine: { show: false } },
+        series: [{ type: 'bar', data: [125, 148, 98, 89, 105], itemStyle: { color: blue, borderRadius: [4, 4, 0, 0] }, barWidth: '55%' }]
+      });
+
+      echarts.init(document.getElementById('rural5')).setOption({
+        tooltip: { trigger: 'item', formatter: '{b}: {c}%', backgroundColor: 'rgba(255,255,255,0.95)', borderColor: '#e2e8f0', textStyle: { color: '#334155' } },
+        legend: { orient: 'vertical', right: '5%', top: 'center', itemGap: 6, textStyle: { fontSize: 9, color: '#64748b' }, itemWidth: 10, itemHeight: 10 },
+        series: [{ type: 'pie', radius: ['45%', '75%'], center: ['42%', '50%'], label: { show: false }, data: [
+          { value: 25, name: '框架', itemStyle: { color: blue } },
+          { value: 35, name: '砖混', itemStyle: { color: gold } },
+          { value: 22, name: '砖木', itemStyle: { color: gray } },
+          { value: 12, name: '土木', itemStyle: { color: '#3b82f6' } },
+          { value: 6, name: '简易', itemStyle: { color: '#22c55e' } }
+        ]}]
+      });
+
+      echarts.init(document.getElementById('urban1')).setOption({
+        tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, backgroundColor: 'rgba(255,255,255,0.95)', borderColor: '#e2e8f0', textStyle: { color: '#334155' } },
+        grid: { left: '10%', right: '8%', bottom: '15%', top: '8%' },
+        xAxis: { type: 'category', data: ['城东', '城西', '城南', '城北', '城中'], axisLabel: { fontSize: 10, color: '#64748b' }, axisTick: { show: false }, axisLine: { lineStyle: { color: '#e2e8f0' } } },
+        yAxis: { type: 'value', axisLabel: { fontSize: 9, color: '#64748b' }, splitLine: { lineStyle: { color: '#f1f5f9' } }, axisLine: { show: false } },
+        series: [{ type: 'bar', data: [185, 242, 168, 155, 188], itemStyle: { color: blue, borderRadius: [4, 4, 0, 0] }, barWidth: '55%' }]
+      });
+
+      echarts.init(document.getElementById('urban2')).setOption({
+        tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, backgroundColor: 'rgba(255,255,255,0.95)', borderColor: '#e2e8f0', textStyle: { color: '#334155' } },
+        legend: { data: ['户数', '人数'], top: '5%', itemWidth: 12, itemHeight: 12, textStyle: { fontSize: 10, color: '#64748b' }, itemGap: 16 },
+        grid: { left: '10%', right: '8%', bottom: '15%', top: '18%' },
+        xAxis: { type: 'category', data: ['枢纽区', '淹没区', '其他'], axisLabel: { fontSize: 10, color: '#64748b' }, axisTick: { show: false }, axisLine: { lineStyle: { color: '#e2e8f0' } } },
+        yAxis: { type: 'value', axisLabel: { fontSize: 9, color: '#64748b' }, splitLine: { lineStyle: { color: '#f1f5f9' } }, axisLine: { show: false } },
+        series: [
+          { name: '户数', type: 'bar', data: [256, 383, 95], itemStyle: { color: blue, borderRadius: [4, 4, 0, 0] }, barWidth: '35%' },
+          { name: '人数', type: 'bar', data: [780, 1150, 296], itemStyle: { color: gold, borderRadius: [4, 4, 0, 0] }, barWidth: '35%' }
+        ]
+      });
+
+      echarts.init(document.getElementById('urban3')).setOption({
+        tooltip: { trigger: 'item', formatter: '{b}: {c}%', backgroundColor: 'rgba(255,255,255,0.95)', borderColor: '#e2e8f0', textStyle: { color: '#334155' } },
+        legend: { orient: 'vertical', right: '8%', top: 'center', itemGap: 8, textStyle: { fontSize: 10, color: '#64748b' }, itemWidth: 12, itemHeight: 12 },
+        series: [{ type: 'pie', radius: ['45%', '75%'], center: ['42%', '50%'], label: { show: false }, data: [
+          { value: 72, name: '转非人员', itemStyle: { color: blue } },
+          { value: 28, name: '超转人员', itemStyle: { color: gold } }
+        ]}]
+      });
+
+      echarts.init(document.getElementById('urban4')).setOption({
+        tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, backgroundColor: 'rgba(255,255,255,0.95)', borderColor: '#e2e8f0', textStyle: { color: '#334155' } },
+        grid: { left: '10%', right: '8%', bottom: '15%', top: '8%' },
+        xAxis: { type: 'category', data: ['城东', '城西', '城南', '城北', '城中'], axisLabel: { fontSize: 10, color: '#64748b' }, axisTick: { show: false }, axisLine: { lineStyle: { color: '#e2e8f0' } } },
+        yAxis: { type: 'value', axisLabel: { fontSize: 9, color: '#64748b' }, splitLine: { lineStyle: { color: '#f1f5f9' } }, axisLine: { show: false } },
+        series: [{ type: 'bar', data: [85, 98, 72, 65, 78], itemStyle: { color: blue, borderRadius: [4, 4, 0, 0] }, barWidth: '55%' }]
+      });
+
+      echarts.init(document.getElementById('urban5')).setOption({
+        tooltip: { trigger: 'item', formatter: '{b}: {c}%', backgroundColor: 'rgba(255,255,255,0.95)', borderColor: '#e2e8f0', textStyle: { color: '#334155' } },
+        legend: { orient: 'vertical', right: '5%', top: 'center', itemGap: 6, textStyle: { fontSize: 9, color: '#64748b' }, itemWidth: 10, itemHeight: 10 },
+        series: [{ type: 'pie', radius: ['45%', '75%'], center: ['42%', '50%'], label: { show: false }, data: [
+          { value: 35, name: '框架', itemStyle: { color: blue } },
+          { value: 40, name: '砖混', itemStyle: { color: gold } },
+          { value: 15, name: '砖木', itemStyle: { color: gray } },
+          { value: 6, name: '土木', itemStyle: { color: '#3b82f6' } },
+          { value: 4, name: '简易', itemStyle: { color: '#22c55e' } }
+        ]}]
+      });
+
+      echarts.init(document.getElementById('facility1')).setOption({
+        tooltip: { trigger: 'axis', formatter: '{b}: {c} km ({d}处)', backgroundColor: 'rgba(255,255,255,0.95)', borderColor: '#e2e8f0', textStyle: { color: '#334155' } },
+        grid: { left: '15%', right: '10%', bottom: '22%', top: '8%' },
+        xAxis: { type: 'category', data: ['铁路', '公路', '农村道路'], axisLabel: { fontSize: 10, color: '#64748b' }, axisTick: { show: false }, axisLine: { lineStyle: { color: '#e2e8f0' } } },
+        yAxis: { type: 'value', name: 'km', nameTextStyle: { fontSize: 9, color: '#64748b' }, axisLabel: { fontSize: 9, color: '#64748b' }, splitLine: { lineStyle: { color: '#f1f5f9' } }, axisLine: { show: false } },
+        series: [{ type: 'bar', data: [15.5, 45.8, 64.7], itemStyle: { color: [blue, gold, gray], borderRadius: [4, 4, 0, 0] }, barWidth: '55%', label: { show: true, position: 'top', formatter: (params) => { const counts = [3, 8, 12]; return `${params.value}km\n${counts[params.dataIndex]}处`; }, fontSize: 8, color: '#64748b' } }]
+      });
+
+      echarts.init(document.getElementById('facility2')).setOption({
+        tooltip: { trigger: 'axis', formatter: '{b}: {c} km ({d}处)', backgroundColor: 'rgba(255,255,255,0.95)', borderColor: '#e2e8f0', textStyle: { color: '#334155' } },
+        grid: { left: '15%', right: '10%', bottom: '22%', top: '8%' },
+        xAxis: { type: 'category', data: ['移动', '联通', '电信', '广电'], axisLabel: { fontSize: 10, color: '#64748b' }, axisTick: { show: false }, axisLine: { lineStyle: { color: '#e2e8f0' } } },
+        yAxis: { type: 'value', name: 'km', nameTextStyle: { fontSize: 9, color: '#64748b' }, axisLabel: { fontSize: 9, color: '#64748b' }, splitLine: { lineStyle: { color: '#f1f5f9' } }, axisLine: { show: false } },
+        series: [{ type: 'bar', data: [28.6, 22.4, 35.2, 12.8], itemStyle: { color: [blue, gold, gray, '#3b82f6'], borderRadius: [4, 4, 0, 0] }, barWidth: '50%', label: { show: true, position: 'top', formatter: (params) => { const counts = [15, 12, 18, 6]; return `${params.value}km\n${counts[params.dataIndex]}处`; }, fontSize: 8, color: '#64748b' } }]
+      });
+
+      echarts.init(document.getElementById('facility3')).setOption({
+        tooltip: { trigger: 'axis', formatter: '{b}: {c} km ({d}处)', backgroundColor: 'rgba(255,255,255,0.95)', borderColor: '#e2e8f0', textStyle: { color: '#334155' } },
+        grid: { left: '18%', right: '10%', bottom: '24%', top: '8%' },
+        xAxis: { type: 'category', data: ['500KV', '220KV', '110KV', '35KV', '10KV'], axisLabel: { fontSize: 9, color: '#64748b' }, axisTick: { show: false }, axisLine: { lineStyle: { color: '#e2e8f0' } } },
+        yAxis: { type: 'value', name: 'km', nameTextStyle: { fontSize: 9, color: '#64748b' }, axisLabel: { fontSize: 9, color: '#64748b' }, splitLine: { lineStyle: { color: '#f1f5f9' } }, axisLine: { show: false } },
+        series: [{ type: 'bar', data: [5.2, 12.8, 28.5, 45.6, 89.2], itemStyle: { color: [blue, gold, gray, '#3b82f6', '#22c55e'], borderRadius: [4, 4, 0, 0] }, barWidth: '45%', label: { show: true, position: 'top', formatter: (params) => { const counts = [2, 5, 12, 25, 48]; return `${params.value}km\n${counts[params.dataIndex]}处`; }, fontSize: 7, color: '#64748b' } }]
+      });
+
+      echarts.init(document.getElementById('facility4')).setOption({
+        tooltip: { trigger: 'axis', formatter: '{b}: {c} km ({d}处)', backgroundColor: 'rgba(255,255,255,0.95)', borderColor: '#e2e8f0', textStyle: { color: '#334155' } },
+        grid: { left: '15%', right: '10%', bottom: '22%', top: '8%' },
+        xAxis: { type: 'category', data: ['燃气', '输水', '排水', '通信'], axisLabel: { fontSize: 10, color: '#64748b' }, axisTick: { show: false }, axisLine: { lineStyle: { color: '#e2e8f0' } } },
+        yAxis: { type: 'value', name: 'km', nameTextStyle: { fontSize: 9, color: '#64748b' }, axisLabel: { fontSize: 9, color: '#64748b' }, splitLine: { lineStyle: { color: '#f1f5f9' } }, axisLine: { show: false } },
+        series: [{ type: 'bar', data: [18.5, 32.6, 45.8, 28.4], itemStyle: { color: [blue, gold, gray, '#3b82f6'], borderRadius: [4, 4, 0, 0] }, barWidth: '50%', label: { show: true, position: 'top', formatter: (params) => { const counts = [10, 15, 22, 18]; return `${params.value}km\n${counts[params.dataIndex]}处`; }, fontSize: 8, color: '#64748b' } }]
+      });
+    }
+
+    window.addEventListener('load', initCharts);
+  </script>
+</body>
+</html>

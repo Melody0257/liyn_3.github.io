@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>建设征地移民实物调查管理系统</title>
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif; background: #f5f7fa; min-height: 100vh; color: #1a1a1a; }
+    .header { background: #ffffff; padding: 12px 24px; box-shadow: 0 1px 2px rgba(0,0,0,0.05); display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 100; }
+    .header-left { display: flex; align-items: center; gap: 20px; }
+    .project-dropdown { position: relative; }
+    .dropdown-btn { display: flex; align-items: center; gap: 8px; padding: 10px 16px; background: #f7f8fa; border: 1px solid #e8eaed; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: 500; color: #333; transition: all 0.2s; }
+    .dropdown-btn:hover { background: #f0f2f5; border-color: #d0d3d8; }
+    .dropdown-arrow { width: 14px; height: 14px; transition: transform 0.2s; color: #8b949e; }
+    .dropdown-arrow.rotated { transform: rotate(180deg); }
+    .dropdown-menu { position: absolute; top: calc(100% + 6px); left: 0; min-width: 220px; background: white; border-radius: 12px; box-shadow: 0 4px 16px rgba(0,0,0,0.1); display: none; z-index: 1000; border: 1px solid #e8eaed; overflow: hidden; }
+    .dropdown-menu.show { display: block; animation: slideDown 0.15s ease-out; }
+    @keyframes slideDown { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
+    .dropdown-item { padding: 10px 14px; cursor: pointer; transition: background 0.15s; display: flex; justify-content: space-between; align-items: center; }
+    .dropdown-item:hover { background: #f7f8fa; }
+    .dropdown-item-name { font-size: 14px; font-weight: 500; color: #1a1a1a; }
+    .dropdown-item-desc { font-size: 12px; color: #8b949e; margin-top: 2px; }
+    .dropdown-item.active { background: #e8f0fe; }
+    .dropdown-item.active .dropdown-item-name { color: #1877f2; }
+    .header-title { font-size: 17px; font-weight: 600; color: #1a1a1a; }
+    .container { max-width: 1600px; margin: 16px auto; padding: 0 20px; }
+    .module-card { background: white; border-radius: 14px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); overflow: hidden; border: 1px solid #e8eaed; }
+    .module-header { padding: 14px 20px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; background: #fafbfc; }
+    .module-header:hover { background: #f5f6f7; }
+    .module-title { font-size: 15px; font-weight: 600; color: #1a1a1a; display: flex; align-items: center; gap: 8px; }
+    .module-icon { width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 14px; }
+    .module-content { padding: 16px 20px; }
+    .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 16px; }
+    .stats-card { background: #ffffff; border-radius: 10px; padding: 18px; text-align: center; border: 1px solid #e8eaed; box-shadow: 0 1px 2px rgba(0,0,0,0.03); }
+    .stats-number { font-size: 32px; font-weight: 700; color: #1a1a1a; }
+    .stats-label { font-size: 12px; color: #8b949e; margin-top: 5px; }
+    .stats-grid-gold { grid-template-columns: repeat(4, 1fr); }
+    .stats-card-gold { background: #fffbe6; border-color: #feeb8f; }
+    .stats-card-gold .stats-number { color: #d97706; }
+    .stats-card-gold .stats-label { color: #92400e; }
+    .section-title { background: linear-gradient(135deg, #1a365d 0%, #2c5282 100%); color: white; padding: 12px 16px; border-radius: 10px; font-size: 14px; font-weight: 600; margin-bottom: 14px; display: flex; align-items: center; gap: 8px; box-shadow: 0 2px 6px rgba(26, 54, 93, 0.15); }
+    .charts-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; margin-bottom: 16px; }
+    .charts-grid-4 { grid-template-columns: repeat(4, 1fr); }
+    .chart-card { background: #ffffff; border-radius: 10px; padding: 14px; border: 1px solid #e8eaed; box-shadow: 0 1px 2px rgba(0,0,0,0.03); }
+    .chart-title { font-size: 11px; font-weight: 600; color: #333; padding-bottom: 8px; border-bottom: 1px solid #f0f1f2; margin-bottom: 10px; }
+    .chart-container { height: 130px; }
+    .enterprise-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .enterprise-card { background: #ffffff; border-radius: 10px; padding: 20px; text-align: center; border: 1px solid #e8eaed; box-shadow: 0 1px 2px rgba(0,0,0,0.03); }
+    .enterprise-number { font-size: 36px; font-weight: 700; color: #1a1a1a; }
+    .enterprise-label { font-size: 12px; color: #8b949e; margin-top: 6px; }
+    .collapse-icon { transition: transform 0.2s; width: 16px; height: 16px; color: #8b949e; }
+    .collapse-icon.rotated { transform: rotate(180deg); }
+    .page-header { margin-bottom: 16px; padding: 16px 20px; background: white; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); border: 1px solid #e8eaed; }
+    .page-title { font-size: 20px; font-weight: 600; color: #1a1a1a; }
+    .page-subtitle { color: #8b949e; margin-top: 3px; font-size: 13px; }
+    .current-time { font-size: 14px; font-weight: 500; color: #6e7681; }
+    .check-icon { color: #3fb950; font-size: 13px; }
+    .section-icon { font-size: 14px; }
+    .stats-unit { font-size: 12px; font-weight: 400; margin-left: 3px; }
+    .section-divider { height: 1px; background: #f0f1f2; margin: 20px 0; }
+    .daily-section-title { font-size: 14px; font-weight: 600; color: #1a1a1a; margin-bottom: 12px; display: flex; align-items: center; gap: 6px; }
+    .daily-section-title::before { content: ''; width: 3px; height: 14px; background: linear-gradient(180deg, #1a365d, #2c5282); border-radius: 2px; }
+    .cumulative-section-title { font-size: 14px; font-weight: 600; color: #1a1a1a; margin-top: 16px; margin-bottom: 12px; display: flex; align-items: center; gap: 6px; }
+    .cumulative-section-title::before { content: ''; width: 3px; height: 14px; background: linear-gradient(180deg, #d97706, #f59e0b); border-radius: 2px; }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <div class="header">
+      <div class="header-left">
+        <div class="project-dropdown">
+          <button class="dropdown-btn" onclick="toggleDropdown()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: #666;">
+              <path d="M3 7v6h6M9 3v6h6M3 17v6h6m12-6h6v6h-6M21 3h-6v6h6M12 17h6v6h-6M21 17h-6v6h6M9 17h6v6h-6M3 17h6v6H3"/>
+            </svg>
+            <span id="selected-project-name">二道河水库工程</span>
+            <svg class="dropdown-arrow" id="dropdown-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M6 9l6 6 6-6"/>
+            </svg>
+          </button>
+          <div class="dropdown-menu" id="dropdown-menu">
+            <div class="dropdown-item active" onclick="changeProject(1)">
+              <div>
+                <div class="dropdown-item-name">二道河水库工程</div>
+                <div class="dropdown-item-desc">建设征地移民实物调查</div>
+              </div>
+              <span class="check-icon">✓</span>
+            </div>
+            <div class="dropdown-item" onclick="changeProject(2)">
+              <div>
+                <div class="dropdown-item-name">南水北调工程</div>
+                <div class="dropdown-item-desc">中线移民安置项目</div>
+              </div>
+            </div>
+            <div class="dropdown-item" onclick="changeProject(3)">
+              <div>
+                <div class="dropdown-item-name">三峡水利枢纽</div>
+                <div class="dropdown-item-desc">库区移民综合管理</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="header-title">建设征地移民实物调查管理系统</div>
+        </div>
+      </div>
+      <div class="current-time" id="current-time"></div>
+    </div>
+
+    <div class="container">
+      <div class="page-header">
+        <div>
+          <div class="page-title" id="project-name">二道河水库工程</div>
+          <div class="page-subtitle" id="project-desc">建设征地移民实物调查</div>
+        </div>
+      </div>
+
+      <div class="module-card">
+        <div class="module-header" onclick="toggleModule('progress')">
+          <div class="module-title">
+            <div class="module-icon" style="background: linear-gradient(135deg, #e8f0fe, #d0e3f7); color: #1e40af;">📊</div>
+            工作进展
+          </div>
+          <svg class="collapse-icon" id="progress-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M19 9l-7 7-7-7"/>
+          </svg>
+        </div>
+        <div id="progress-content" class="module-content">
+          <div class="daily-section-title">今日新增数据</div>
+          <div class="stats-grid">
+            <div class="stats-card">
+              <div class="stats-number" style="color: #1a365d;">12<span class="stats-unit">户</span></div>
+              <div class="stats-label">新增户数</div>
+            </div>
+            <div class="stats-card">
+              <div class="stats-number" style="color: #1a365d;">45<span class="stats-unit">人</span></div>
+              <div class="stats-label">新增人数</div>
+            </div>
+            <div class="stats-card">
+              <div class="stats-number" style="color: #1a365d;">3,856<span class="stats-unit">m²</span></div>
+              <div class="stats-label">新增房屋面积</div>
+            </div>
+          </div>
+          <div class="cumulative-section-title">累计统计数据</div>
+          <div class="stats-grid stats-grid-gold">
+            <div class="stats-card stats-card-gold">
+              <div class="stats-number">2,847<span class="stats-unit">户</span></div>
+              <div class="stats-label">已调查户数</div>
+            </div>
+            <div class="stats-card stats-card-gold">
+              <div class="stats-number">10,356<span class="stats-unit">人</span></div>
+              <div class="stats-label">已调查人口</div>
+            </div>
+            <div class="stats-card stats-card-gold">
+              <div class="stats-number">986,543<span class="stats-unit">m²</span></div>
+              <div class="stats-label">已调查房屋面积</div>
+            </div>
+            <div class="stats-card stats-card-gold">
+              <div class="stats-number">156<span class="stats-unit">户</span></div>
+              <div class="stats-label">已调查个体工商户</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="module-card">
+        <div class="module-header" onclick="toggleModule('data')">
+          <div class="module-title">
+            <div class="module-icon" style="background: linear-gradient(135deg, #fef3c7, #fde68a); color: #d97706;">📈</div>
+            重要数据
+          </div>
+          <svg class="collapse-icon" id="data-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M19 9l-7 7-7-7"/>
+          </svg>
+        </div>
+        <div id="data-content" class="module-content">
+          <div class="section-title">
+            <span class="section-icon">🌾</span>
+            农村部分
+          </div>
+          <div class="charts-grid">
+            <div class="chart-card"><div class="chart-title">①搬迁人口分村统计</div><div class="chart-container" id="rural1"></div></div>
+            <div class="chart-card"><div class="chart-title">②搬迁人口分工程区</div><div class="chart-container" id="rural2"></div></div>
+            <div class="chart-card"><div class="chart-title">③人口按人员类型分布</div><div class="chart-container" id="rural3"></div></div>
+            <div class="chart-card"><div class="chart-title">④房屋调查分村统计</div><div class="chart-container" id="rural4"></div></div>
+            <div class="chart-card"><div class="chart-title">⑤房屋按结构分类</div><div class="chart-container" id="rural5"></div></div>
+          </div>
+
+          <div class="section-title">
+            <span class="section-icon">🏙️</span>
+            城集镇部分
+          </div>
+          <div class="charts-grid">
+            <div class="chart-card"><div class="chart-title">①搬迁人口分村统计</div><div class="chart-container" id="urban1"></div></div>
+            <div class="chart-card"><div class="chart-title">②搬迁人口分工程区</div><div class="chart-container" id="urban2"></div></div>
+            <div class="chart-card"><div class="chart-title">③人口按人员类型分布</div><div class="chart-container" id="urban3"></div></div>
+            <div class="chart-card"><div class="chart-title">④房屋调查分村统计</div><div class="chart-container" id="urban4"></div></div>
+            <div class="chart-card"><div class="chart-title">⑤房屋按结构分类</div><div class="chart-container" id="urban5"></div></div>
+          </div>
+
+          <div class="section-title">
+            <span
